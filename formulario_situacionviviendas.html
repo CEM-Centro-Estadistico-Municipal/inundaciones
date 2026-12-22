@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registro de hogares afectados · CEM Esquina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--azul:#0e5a9e;--azul-osc:#0a4276;--azul-claro:#e6f0f9;--ocre:#b8863d;--papel:#f8f5ee;--tinta:#1b2430;--gris:#5b6573;--borde:#d9d3c5;--rojo:#b3261e;--verde:#2e7d4f;--blanco:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--azul);color:#fff;padding:18px 16px 14px;border-bottom:4px solid var(--ocre)}
+header .in,main{max-width:760px;margin:0 auto}
+header small{opacity:.85;letter-spacing:.4px}
+header h1{font:600 22px/1.2 'IBM Plex Serif',serif;margin:4px 0 2px}
+.estado{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12.5px}
+.chip{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:99px}
+.chip.ok::before{content:"● ";color:#7fdc9f}.chip.off::before{content:"● ";color:#ffb4ab}
+main{padding:14px 12px 120px}
+.card{background:#fff;border:1px solid var(--borde);border-radius:6px;box-shadow:0 1px 2px rgba(14,90,158,.07);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font:600 16px 'IBM Plex Sans',system-ui,sans-serif;display:flex;gap:10px;align-items:center}
+.card h2 .n{background:var(--azul);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:500 12px 'IBM Plex Mono'}
+.hint{color:var(--gris);font-size:13px;margin:0 0 12px}
+label{display:block;font-weight:500;font-size:13.5px;margin:12px 0 4px}
+label .req{color:var(--rojo)}
+input[type=text],input[type=tel],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;padding:10px 11px;border:1px solid var(--borde);border-radius:4px;font:inherit;background:#fff;color:var(--tinta)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);outline-offset:0;border-color:var(--azul)}
+textarea{min-height:76px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:520px){.g2{grid-template-columns:1fr}}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.checks label{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border:1px solid var(--borde);border-radius:4px;font-weight:400;cursor:pointer;background:#fff}
+.checks label:has(input:checked){background:var(--azul-claro);border-color:var(--azul)}
+.checks input{margin-top:3px;accent-color:var(--azul)}
+.grp{font:500 12px 'IBM Plex Mono';text-transform:uppercase;letter-spacing:.6px;color:var(--ocre);margin:16px 0 6px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--azul);color:#fff;border:0;border-radius:4px;padding:11px 16px;font-weight:600}
+.btn:hover{background:var(--azul-osc)}.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+.btn.sm{padding:7px 12px;font-size:13px}.btn[disabled]{opacity:.55}
+#map{height:260px;border-radius:4px;border:1px solid var(--borde);margin:10px 0;background:#e9eef3}
+.coords{font:13px 'IBM Plex Mono';color:var(--gris)}
+.miembro{border:1px solid var(--borde);border-radius:4px;padding:12px;margin-top:10px;background:#fcfbf8;position:relative}
+.miembro .quitar{position:absolute;right:8px;top:8px;background:none;border:0;color:var(--rojo);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips label{margin:0;padding:4px 10px;border:1px solid var(--borde);border-radius:99px;font-size:12.5px;font-weight:400;cursor:pointer;display:inline-flex;gap:6px;align-items:center;background:#fff}
+.chips label:has(input:checked){background:var(--azul);color:#fff;border-color:var(--azul)}
+.chips input{display:none}
+.areas .a{border:1px solid var(--borde);border-radius:4px;padding:8px 10px;margin-bottom:6px;background:#fff}
+.areas .a:has(input[type=checkbox]:checked){border-color:var(--azul);background:var(--azul-claro)}
+.areas .a label{margin:0;font-weight:500;display:flex;gap:8px;align-items:center}
+.areas .a input[type=text]{margin-top:6px;display:none}
+.areas .a:has(input[type=checkbox]:checked) input[type=text]{display:block}
+.auto{font:500 11px 'IBM Plex Mono';color:var(--ocre);margin-left:auto}
+.prio{display:flex;gap:8px;margin:8px 0}
+.prio label{flex:1;margin:0;text-align:center;border:2px solid var(--borde);border-radius:4px;padding:10px;font-weight:600;cursor:pointer}
+.prio input{display:none}
+.prio label:has(input:checked).ALTA{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.prio label:has(input:checked).MEDIA{background:var(--ocre);border-color:var(--ocre);color:#fff}
+.prio label:has(input:checked).BAJA{background:var(--verde);border-color:var(--verde);color:#fff}
+.motivos{font-size:13px;color:var(--gris);margin:6px 0 0;padding-left:18px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
+.foto{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;border:1px solid var(--borde)}
+.foto img{width:100%;height:100%;object-fit:cover}
+.foto button{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:50%;width:24px;height:24px}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+.barra .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.barra .in>div{flex:1;font-size:13px;color:var(--gris)}
+.err{color:var(--rojo);font-size:13px;margin-top:4px;display:none}
+.invalido{border-color:var(--rojo)!important}
+#ok{display:none;text-align:center;padding:30px 16px}
+#ok .tick{width:56px;height:56px;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;margin:0 auto 12px;font-size:30px}
+#ok code{font:500 15px 'IBM Plex Mono';background:var(--azul-claro);padding:3px 8px;border-radius:3px}
+.aviso{background:#fff7e6;border:1px solid var(--ocre);border-radius:4px;padding:10px 12px;font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <small>MUNICIPALIDAD DE ESQUINA · CENTRO ESTADÍSTICO MUNICIPAL</small>
+  <h1>Registro de hogares afectados</h1>
+  <small id="evento"></small>
+  <div class="estado"><span class="chip" id="chipRed">Conexión</span><span class="chip" id="chipPend" style="display:none"></span></div>
+</div></header>
+
+<main>
+<div id="ok" class="card">
+  <div class="tick">✓</div>
+  <h2 style="justify-content:center" id="okTitulo">Hogar registrado</h2>
+  <p>Código del caso: <code id="okId"></code></p>
+  <p id="okMsg" class="hint"></p>
+  <button class="btn" id="otro">Cargar otro hogar</button>
+</div>
+
+<form id="f" novalidate autocomplete="off">
+
+<section class="card">
+  <h2><span class="n">1</span>Relevador</h2>
+  <p class="hint">Se guarda en este dispositivo, lo cargás una sola vez.</p>
+  <div class="g2">
+    <div><label>Tu nombre y apellido</label><input type="text" id="relevador" autocomplete="name"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="n">2</span>Ubicación del hogar</h2>
+  <p class="hint">Pedile al relevador que esté frente a la vivienda. También podés tocar el mapa o arrastrar el pin para corregir.</p>
+  <button type="button" class="btn" id="btnGps">📍 Usar mi ubicación actual</button>
+  <div id="map"></div>
+  <div class="coords" id="coords">Sin ubicación marcada</div>
+  <div class="g2">
+    <div><label>Barrio / paraje</label><input type="text" id="barrio" list="barrios"><datalist id="barrios"></datalist></div>
+    <div><label>Calle y número</label><input type="text" id="direccion"></div>
+  </div>
+  <label>Referencia para llegar</label><input type="text" id="referencia" placeholder="Ej.: casa de portón verde, frente a la escuela">
+</section>
+
+<section class="card">
+  <h2><span class="n">3</span>Referente del hogar</h2>
+  <label>Apellido y nombre</label><input type="text" id="apellidoNombre">
+  <div class="g2">
+    <div><label>DNI</label><input type="text" id="dni" inputmode="numeric" maxlength="10"></div>
+    <div><label>Fecha de nacimiento</label><input type="date" id="fechaNac"></div>
+    <div><label>Teléfono</label><input type="tel" id="telefono" inputmode="tel"></div>
+    <div><label>Teléfono alternativo (otro contacto)</label><input type="tel" id="telefonoAlt" inputmode="tel"></div>
+  </div>
+  <label>Condiciones del referente</label>
+  <div class="chips" id="condRef"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">4</span>Grupo familiar</h2>
+  <p class="hint">Sumá a cada persona que vive en el hogar, sin contar al referente. Las condiciones sirven para priorizar la atención.</p>
+  <div id="miembros"></div>
+  <button type="button" class="btn sec sm" id="addM" style="margin-top:10px">+ Agregar integrante</button>
+  <div class="coords" id="resumenGrupo" style="margin-top:10px"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">5</span>Situación y vivienda</h2>
+  <div class="g2">
+    <div><label>¿Dónde está el hogar ahora?</label>
+      <select id="situacion"><option value="">Elegí…</option>
+        <option value="permanece">Permanece en su vivienda</option>
+        <option value="familiares">En casa de familiares o vecinos</option>
+        <option value="centro">En un centro de evacuados</option>
+        <option value="sin_lugar">Sin lugar donde alojarse</option></select></div>
+    <div><label>¿La vivienda se puede habitar?</label>
+      <select id="habitable"><option value="">Elegí…</option><option value="si">Sí</option><option value="parcial">Parcialmente</option><option value="no">No</option></select></div>
+    <div><label>Nivel que alcanzó el agua</label>
+      <select id="nivelAgua"><option value="">Elegí…</option><option>No entró agua</option><option>Hasta 20 cm</option><option>De 20 a 50 cm</option><option>De 50 cm a 1 m</option><option>Más de 1 m</option></select></div>
+    <div><label>Tenencia de la vivienda</label>
+      <select id="tenencia"><option value="">Elegí…</option><option>Propia</option><option>Alquilada</option><option>Prestada / cedida</option><option>Ocupada sin título</option></select></div>
+    <div><label>Tipo de vivienda</label>
+      <select id="tipoVivienda"><option value="">Elegí…</option><option>Casa de material</option><option>Casa de madera / chapa</option><option>Rancho</option><option>Departamento / pieza</option><option>Otra</option></select></div>
+    <div><label>Cobertura de salud</label>
+      <select id="cobertura"><option value="">Elegí…</option><option>Sin cobertura (hospital público)</option><option>Obra social / prepaga</option><option>PAMI</option><option>Incluir Salud / pensión</option></select></div>
+  </div>
+  <div class="grp">Servicios cortados</div><div class="checks" id="servicios"></div>
+  <div class="grp">Bienes perdidos</div><div class="checks" id="bienes"></div>
+  <div class="grp">Programas o ingresos que ya tiene el hogar</div><div class="checks" id="programas"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">6</span>Necesidades a resolver</h2>
+  <p class="hint">Marcá todo lo que el hogar necesita ahora.</p>
+  <div id="necesidades"></div>
+  <label>Detalle (cantidades, talles, medicamentos, etc.)</label><textarea id="detalleNec"></textarea>
+</section>
+
+<section class="card">
+  <h2><span class="n">7</span>Áreas que tienen que intervenir</h2>
+  <p class="hint">Se sugieren solas según las necesidades. Podés agregar o sacar áreas y aclararle a cada una qué se espera de ella.</p>
+  <div class="areas" id="areas"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">8</span>Fotos</h2>
+  <p class="hint">Hasta <span id="maxFotos"></span>: frente de la vivienda, daños, bienes perdidos. Evitá fotografiar rostros de menores.</p>
+  <input type="file" id="inputFotos" accept="image/*" multiple hidden>
+  <button type="button" class="btn sec" id="btnFotos">📷 Sacar o elegir fotos</button>
+  <div class="fotos" id="fotos"></div>
+</section>
+
+<section class="card">
+  <h2><span class="n">9</span>Prioridad y cierre</h2>
+  <p class="hint">La prioridad se calcula con lo cargado. Si en el terreno ves otra cosa, corregila.</p>
+  <div class="prio" id="prio">
+    <label class="ALTA"><input type="radio" name="prio" value="ALTA">Alta</label>
+    <label class="MEDIA"><input type="radio" name="prio" value="MEDIA" checked>Media</label>
+    <label class="BAJA"><input type="radio" name="prio" value="BAJA">Baja</label>
+  </div>
+  <div class="coords" id="prioInfo"></div>
+  <ul class="motivos" id="motivos"></ul>
+  <label>Observaciones del relevador</label><textarea id="observaciones" placeholder="Cualquier dato que ayude a quien vaya a intervenir"></textarea>
+  <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:16px"><input type="checkbox" id="consent" style="margin-top:3px;accent-color:var(--azul)">
+    <span>Le informé al referente que estos datos se usan para asistir a su hogar y que los puede consultar o corregir (Ley 25.326). <span class="req">*</span></span></label>
+  <div class="err" id="errGeneral"></div>
+</section>
+</form>
+</main>
+
+<div class="barra"><div class="in">
+  <div id="barraInfo">Cargá los datos que tengas</div>
+  <button class="btn" id="enviar" type="button">Registrar hogar</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ════════════ CONFIGURACIÓN ════════════ */
+const CONFIG = {
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwxfDSVTaWjJAu9PR6UQ1R-6juxnblxZVAuQySW_SpZZ3hxQHHdjbPNgXvayAr3QbEXLQ/exec',
+  EVENTO: 'Inundación diciembre 2026',
+  CENTRO: [-30.0167, -59.5333], ZOOM: 14,
+  BARRIOS: [],                       // opcional: ['Barrio A','Barrio B',…] para autocompletar
+  MAX_FOTOS: 6, FOTO_MAX_PX: 1280, FOTO_CALIDAD: 0.72
+};
+
+/* ════════════ CATÁLOGOS ════════════ */
+const CONDICIONES = [
+  {id:'embarazada',label:'Embarazada'},{id:'discapacidad',label:'Discapacidad'},
+  {id:'cronica',label:'Enfermedad crónica / medicación permanente'},
+  {id:'postrado',label:'Movilidad reducida / postrado'},{id:'equipo',label:'Usa equipo médico (oxígeno, diálisis…)'}
+];
+const SERVICIOS = ['Sin energía eléctrica','Sin agua potable','Sin gas','Sin cloacas / desagüe','Calle intransitable'];
+const BIENES = ['Colchones y camas','Muebles','Heladera / cocina','Ropa y calzado','Documentación','Herramientas o mercadería de trabajo','Útiles escolares'];
+const PROGRAMAS = ['AUH / AUE','Tarjeta Alimentar','Pensión (no contributiva)','Jubilación','Plan de empleo','Ninguno'];
+const AREAS = ['Desarrollo Social','Salud','Obras y Servicios Públicos','Defensa Civil','Educación','Niñez y Familia','Géneros','Producción y Emprendedores'];
+
+/* peso = aporte al puntaje · areas = a quién se deriva */
+const NECESIDADES = [
+ {g:'Urgentes',items:[
+  {id:'alojamiento',label:'Alojamiento transitorio',peso:3,areas:['Desarrollo Social','Defensa Civil']},
+  {id:'evacuacion',label:'Evacuación / traslado asistido',peso:2,areas:['Defensa Civil']},
+  {id:'riesgo_estruct',label:'Riesgo estructural en la vivienda',peso:3,areas:['Obras y Servicios Públicos','Defensa Civil']},
+  {id:'riesgo_elec',label:'Instalación eléctrica o de gas dañada',peso:2,areas:['Obras y Servicios Públicos','Defensa Civil']},
+  {id:'proteccion',label:'Situación que requiere protección (niñez / violencia)',peso:3,areas:['Niñez y Familia','Géneros']}]},
+ {g:'Salud',items:[
+  {id:'medicamentos',label:'Medicamentos',peso:3,areas:['Salud']},
+  {id:'atencion',label:'Atención médica',peso:3,areas:['Salud']},
+  {id:'psico',label:'Acompañamiento psicológico',peso:1,areas:['Salud']},
+  {id:'vacunas',label:'Vacunación (antitetánica / otras)',peso:1,areas:['Salud']},
+  {id:'bebes',label:'Pañales / leche / insumos para bebés',peso:2,areas:['Desarrollo Social']},
+  {id:'animales',label:'Asistencia para animales / mascotas',peso:0,areas:['Salud']}]},
+ {g:'Asistencia básica',items:[
+  {id:'alimentos',label:'Alimentos / módulo alimentario',peso:2,areas:['Desarrollo Social']},
+  {id:'agua',label:'Agua potable',peso:2,areas:['Desarrollo Social','Obras y Servicios Públicos']},
+  {id:'colchones',label:'Colchones y frazadas',peso:1,areas:['Desarrollo Social']},
+  {id:'ropa',label:'Ropa y calzado',peso:1,areas:['Desarrollo Social']},
+  {id:'limpieza',label:'Elementos de higiene y limpieza',peso:1,areas:['Desarrollo Social']},
+  {id:'garrafa',label:'Garrafa / gas para cocinar',peso:1,areas:['Desarrollo Social']}]},
+ {g:'Vivienda, trabajo y trámites',items:[
+  {id:'materiales',label:'Materiales de construcción',peso:1,areas:['Obras y Servicios Públicos','Desarrollo Social']},
+  {id:'desagote',label:'Desagote y limpieza de la vivienda',peso:1,areas:['Obras y Servicios Públicos']},
+  {id:'trabajo',label:'Reposición de herramientas / mercadería de trabajo',peso:1,areas:['Producción y Emprendedores']},
+  {id:'subsidio',label:'Ayuda económica / subsidio',peso:1,areas:['Desarrollo Social']},
+  {id:'documentos',label:'Reposición de documentación',peso:1,areas:['Desarrollo Social']},
+  {id:'escolar',label:'Útiles / continuidad escolar',peso:1,areas:['Educación']}]}
+];
+const NEC = {}; NECESIDADES.forEach(g=>g.items.forEach(i=>NEC[i.id]=i));
+const COND = {}; CONDICIONES.forEach(c=>COND[c.id]=c.label);
+
+/* ════════════ UTILIDADES ════════════ */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const store = { get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}} };
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const nuevoId = () => { const d=new Date(), p=n=>String(n).padStart(2,'0'); const r=Array.from(crypto.getRandomValues(new Uint8Array(5))).map(b=>(b%36).toString(36)).join('').toUpperCase();
+  return `AFE-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${r}`; };
+const edadDe = f => { if(!f) return null; const n=new Date(f), h=new Date(); if(isNaN(n)) return null; let e=h.getFullYear()-n.getFullYear(); const m=h.getMonth()-n.getMonth(); if(m<0||(m===0&&h.getDate()<n.getDate())) e--; return e>=0?e:null; };
+
+function checks(idCont, arr, name){ $('#'+idCont).innerHTML = arr.map(t=>`<label><input type="checkbox" name="${name}" value="${t}"><span>${t}</span></label>`).join(''); }
+function chipsCond(name){ return CONDICIONES.map(c=>`<label><input type="checkbox" class="${name}" value="${c.id}">${c.label}</label>`).join(''); }
+const marcados = n => $$(`input[name="${n}"]:checked`).map(i=>i.value);
+
+/* ════════════ INICIO DE UI ════════════ */
+$('#evento').textContent = CONFIG.EVENTO;
+$('#maxFotos').textContent = CONFIG.MAX_FOTOS + ' fotos';
+$('#barrios').innerHTML = CONFIG.BARRIOS.map(b=>`<option value="${b}">`).join('');
+$('#condRef').innerHTML = chipsCond('c-ref');
+checks('servicios',SERVICIOS,'servicios'); checks('bienes',BIENES,'bienes'); checks('programas',PROGRAMAS,'programas');
+$('#necesidades').innerHTML = NECESIDADES.map(g=>`<div class="grp">${g.g}</div><div class="checks">${g.items.map(i=>`<label><input type="checkbox" class="nec" value="${i.id}"><span>${i.label}</span></label>`).join('')}</div>`).join('');
+$('#areas').innerHTML = AREAS.map(a=>`<div class="a"><label><input type="checkbox" class="area" value="${a}">${a}<span class="auto" hidden>sugerida</span></label><input type="text" class="area-det" data-area="${a}" placeholder="¿Qué tiene que hacer esta área?"></div>`).join('');
+$('#relevador').value = store.get('afe_relevador')||'';
+
+/* ════════════ MIEMBROS ════════════ */
+let contM = 0;
+function addMiembro(){
+  contM++; const d = document.createElement('div'); d.className='miembro';
+  d.innerHTML = `<button type="button" class="quitar">Quitar</button>
+   <div class="g2"><div><label>Nombre y apellido</label><input type="text" class="m-nombre"></div>
+   <div><label>DNI</label><input type="text" class="m-dni" inputmode="numeric" maxlength="10"></div>
+   <div><label>Vínculo con el referente</label><select class="m-par"><option>Cónyuge / pareja</option><option>Hijo/a</option><option>Padre / madre</option><option>Hermano/a</option><option>Nieto/a</option><option>Abuelo/a</option><option>Otro familiar</option><option>No familiar</option></select></div>
+   <div><label>Edad (años)</label><input type="number" class="m-edad" min="0" max="110" inputmode="numeric"></div></div>
+   <div class="chips">${chipsCond('c-m'+contM)}</div>`;
+  d.querySelector('.quitar').onclick = ()=>{ d.remove(); refrescar(); };
+  $('#miembros').appendChild(d);
+}
+$('#addM').onclick = ()=>{ addMiembro(); };
+function leerMiembros(){
+  return $$('.miembro').map(el=>({
+    nombre:el.querySelector('.m-nombre').value.trim(), dni:el.querySelector('.m-dni').value.trim(),
+    parentesco:el.querySelector('.m-par').value, edad:el.querySelector('.m-edad').value===''?null:parseInt(el.querySelector('.m-edad').value,10),
+    condIds:[...el.querySelectorAll('input[type=checkbox]:checked')].map(c=>c.value)
+  })).filter(m=>m.nombre||m.dni||m.edad!=null||m.condIds.length);
+}
+
+/* ════════════ MAPA / GPS ════════════ */
+let map, marker, circulo, ubic = {lat:null,lng:null,precision:null,origen:null};
+function iniciarMapa(){
+  if(!window.L){ $('#map').innerHTML='<p class="hint" style="padding:12px">El mapa no se pudo cargar (sin conexión). Podés usar igualmente el botón de ubicación.</p>'; return; }
+  map = L.map('map').setView(CONFIG.CENTRO, CONFIG.ZOOM);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
+  map.on('click', e=>poner(e.latlng.lat,e.latlng.lng,null,'manual'));
+}
+function poner(lat,lng,prec,origen){
+  ubic = {lat:+lat.toFixed(6),lng:+lng.toFixed(6),precision:prec,origen};
+  if(map){
+    if(!marker){ marker = L.marker([lat,lng],{draggable:true}).addTo(map); marker.on('dragend',()=>{const p=marker.getLatLng(); poner(p.lat,p.lng,null,'manual');}); }
+    else marker.setLatLng([lat,lng]);
+    if(circulo){ map.removeLayer(circulo); circulo=null; }
+    if(prec){ circulo = L.circle([lat,lng],{radius:prec,color:'#0e5a9e',weight:1,fillOpacity:.1}).addTo(map); }
+    map.setView([lat,lng], Math.max(map.getZoom(),17));
+  }
+  $('#coords').textContent = `${ubic.lat}, ${ubic.lng}` + (prec?` · precisión ±${Math.round(prec)} m`:'') + (origen==='manual'?' · marcada a mano':' · por GPS');
+  $('#coords').style.color = (prec && prec>60) ? 'var(--rojo)' : 'var(--gris)';
+  if(prec && prec>60) $('#coords').textContent += ' — precisión baja, esperá unos segundos y probá de nuevo o corregí el pin';
+}
+$('#btnGps').onclick = ()=>{
+  if(!navigator.geolocation){ alert('Este dispositivo no permite geolocalizar. Tocá el mapa para marcar el hogar.'); return; }
+  const b=$('#btnGps'); b.disabled=true; b.textContent='Buscando ubicación…';
+  navigator.geolocation.getCurrentPosition(p=>{ poner(p.coords.latitude,p.coords.longitude,p.coords.accuracy,'gps'); b.disabled=false; b.textContent='📍 Actualizar ubicación'; },
+    err=>{ b.disabled=false; b.textContent='📍 Usar mi ubicación actual'; alert('No pudimos obtener la ubicación ('+err.message+'). Revisá el permiso de ubicación del navegador o tocá el mapa para marcar el hogar.'); },
+    {enableHighAccuracy:true,timeout:25000,maximumAge:0});
+};
+iniciarMapa();
+
+/* ════════════ FOTOS ════════════ */
+let fotos = [];
+$('#btnFotos').onclick = ()=>$('#inputFotos').click();
+$('#inputFotos').onchange = async e=>{
+  for(const f of e.target.files){ if(fotos.length>=CONFIG.MAX_FOTOS){ alert('Máximo '+CONFIG.MAX_FOTOS+' fotos.'); break; } try{ fotos.push(await reducir(f)); }catch(err){ alert('No se pudo procesar una foto.'); } }
+  e.target.value=''; pintarFotos();
+};
+function reducir(file){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{ const k=Math.min(1,CONFIG.FOTO_MAX_PX/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',CONFIG.FOTO_CALIDAD)); };
+  img.onerror=()=>{URL.revokeObjectURL(url);rej();}; img.src=url; }); }
+function pintarFotos(){ $('#fotos').innerHTML = fotos.map((f,i)=>`<div class="foto"><img src="${f}" alt="Foto ${i+1}"><button type="button" data-i="${i}" aria-label="Quitar foto">×</button></div>`).join('');
+  $$('#fotos button').forEach(b=>b.onclick=()=>{ fotos.splice(+b.dataset.i,1); pintarFotos(); }); }
+
+/* ════════════ LECTURA, CONTEOS Y PRIORIDAD ════════════ */
+function leerReferenteCond(){ return $$('.c-ref:checked').map(c=>c.value); }
+function conteos(){
+  const m = leerMiembros(), edadRef = edadDe($('#fechaNac').value);
+  const personas = [{edad:edadRef,condIds:leerReferenteCond()}, ...m.map(x=>({edad:x.edad,condIds:x.condIds}))];
+  const con = id => personas.filter(p=>p.condIds.includes(id)).length;
+  return { personas:personas.length,
+    menores5:personas.filter(p=>p.edad!=null&&p.edad<5).length, menores18:personas.filter(p=>p.edad!=null&&p.edad<18).length,
+    mayores65:personas.filter(p=>p.edad!=null&&p.edad>=65).length,
+    embarazadas:con('embarazada'), discapacidad:con('discapacidad'), cronicos:con('cronica'), postrados:con('postrado'), equipo:con('equipo') };
+}
+function calcularPrioridad(){
+  const c = conteos(), nec = $$('.nec:checked').map(x=>x.value), motivos=[]; let s=0;
+  const sit = $('#situacion').value, hab = $('#habitable').value;
+  if(sit==='sin_lugar'){ s+=4; motivos.push('Sin lugar donde alojarse (+4)'); } else if(sit==='centro'){ s+=2; motivos.push('En centro de evacuados (+2)'); } else if(sit==='familiares'){ s+=1; motivos.push('Alojado en casa de terceros (+1)'); }
+  if(hab==='no'){ s+=3; motivos.push('Vivienda inhabitable (+3)'); } else if(hab==='parcial'){ s+=1; motivos.push('Vivienda parcialmente habitable (+1)'); }
+  let sn=0; nec.forEach(id=>sn+=NEC[id].peso); sn=Math.min(sn,9);
+  if(sn){ s+=sn; motivos.push(`Necesidades marcadas (${nec.length}): +${sn}`); }
+  const vul=[]; let sv=0;
+  if(c.menores5){ sv+=1; vul.push(c.menores5+' menor(es) de 5'); }
+  if(c.mayores65){ sv+=1; vul.push(c.mayores65+' mayor(es) de 65'); }
+  if(c.embarazadas){ sv+=1; vul.push(c.embarazadas+' embarazada(s)'); }
+  if(c.discapacidad){ sv+=1; vul.push(c.discapacidad+' con discapacidad'); }
+  if(c.cronicos){ sv+=1; vul.push(c.cronicos+' con enfermedad crónica'); }
+  if(c.postrados){ sv+=2; vul.push(c.postrados+' con movilidad reducida'); }
+  if(c.equipo){ sv+=2; vul.push(c.equipo+' con equipo médico'); }
+  sv=Math.min(sv,5); if(sv){ s+=sv; motivos.push('Integrantes vulnerables: '+vul.join(', ')+` (+${sv})`); }
+  const nivel = s>=8?'ALTA':(s>=4?'MEDIA':'BAJA');
+  return {puntaje:s, nivel, motivos, necesidades:nec};
+}
+
+let prioManual=false, areasTocadas=new Set();
+function refrescar(){
+  const p = calcularPrioridad(), c = conteos();
+  $('#resumenGrupo').textContent = `${c.personas} persona(s) en total · ${c.menores18} menor(es) de 18 · ${c.mayores65} de 65 o más`;
+  if(!prioManual){ const r=$(`input[name=prio][value=${p.nivel}]`); r.checked=true; }
+  $('#prioInfo').textContent = `Prioridad sugerida: ${p.nivel} · puntaje ${p.puntaje}` + (prioManual?' (corregida por el relevador)':'');
+  $('#motivos').innerHTML = p.motivos.map(m=>`<li>${m}</li>`).join('');
+  const sug = new Set(); p.necesidades.forEach(id=>NEC[id].areas.forEach(a=>sug.add(a)));
+  $$('.area').forEach(cb=>{ const marca=cb.parentElement.querySelector('.auto'); if(!areasTocadas.has(cb.value)) cb.checked = sug.has(cb.value); marca.hidden = !(sug.has(cb.value)); });
+}
+document.addEventListener('input', e=>{ if(e.target.closest('#f')) refrescar(); });
+document.addEventListener('change', e=>{
+  if(e.target.name==='prio') { prioManual=true; refrescar(); }
+  if(e.target.classList.contains('area')) { areasTocadas.add(e.target.value); }
+  if(e.target.closest('#f')) refrescar();
+});
+refrescar();
+
+/* ════════════ VALIDACIÓN Y ARMADO ════════════ */
+function validar(){
+  $$('.invalido').forEach(e=>e.classList.remove('invalido')); const faltan=[];
+  const hay = ['#apellidoNombre','#barrio','#direccion'].some(sel=>$(sel).value.trim()) || ubic.lat!=null;
+  if(!hay) faltan.push('al menos un dato para identificar el hogar (nombre, barrio, calle o ubicación)');
+  if(!$('#consent').checked) faltan.push('la confirmación de información al referente');
+  return faltan;
+}
+function armar(){
+  const p = calcularPrioridad(), c = conteos(), m = leerMiembros();
+  const detalleAreas = {}; $$('.area:checked').forEach(cb=>{ const t=cb.closest('.a').querySelector('.area-det').value.trim(); if(t) detalleAreas[cb.value]=t; });
+  const prioElegida = $('input[name=prio]:checked').value;
+  const motivos = p.motivos.slice(); if(prioElegida!==p.nivel) motivos.push(`Prioridad corregida por el relevador: de ${p.nivel} a ${prioElegida}`);
+  const situaciones = {permanece:'Permanece en su vivienda',familiares:'En casa de familiares o vecinos',centro:'En un centro de evacuados',sin_lugar:'Sin lugar donde alojarse'};
+  const habs = {si:'Sí',parcial:'Parcialmente',no:'No'};
+  return {
+    id:nuevoId(), version:1, evento:CONFIG.EVENTO, creado:new Date().toISOString(),
+    relevador:$('#relevador').value.trim(),
+    ubicacion:{lat:ubic.lat,lng:ubic.lng,precision:ubic.precision,origen:ubic.origen,barrio:$('#barrio').value.trim(),direccion:$('#direccion').value.trim(),referencia:$('#referencia').value.trim()},
+    referente:{apellidoNombre:$('#apellidoNombre').value.trim(),dni:$('#dni').value.trim(),fechaNac:$('#fechaNac').value,telefono:$('#telefono').value.trim(),telefonoAlt:$('#telefonoAlt').value.trim()},
+    integrantes:[{nombre:($('#apellidoNombre').value.trim()||'Sin nombre')+' (referente)',dni:$('#dni').value.trim(),parentesco:'Referente',edad:edadDe($('#fechaNac').value),condiciones:leerReferenteCond().map(i=>COND[i])},
+      ...m.map(x=>({nombre:x.nombre,dni:x.dni,parentesco:x.parentesco,edad:x.edad,condiciones:x.condIds.map(i=>COND[i])}))],
+    conteos:c,
+    vivienda:{tenencia:$('#tenencia').value,tipo:$('#tipoVivienda').value,habitable:habs[$('#habitable').value],nivelAgua:$('#nivelAgua').value,servicios:marcados('servicios'),bienes:marcados('bienes')},
+    situacionActual:situaciones[$('#situacion').value], cobertura:$('#cobertura').value, programas:marcados('programas'),
+    necesidades:p.necesidades.map(id=>NEC[id].label), detalleNecesidades:$('#detalleNec').value.trim(),
+    areas:$$('.area:checked').map(a=>a.value), detalleAreas,
+    prioridad:prioElegida, prioridadAuto:p.nivel, puntaje:p.puntaje, motivos,
+    observaciones:$('#observaciones').value.trim(), fotos:fotos.slice(), consentimiento:true
+  };
+}
+
+/* ════════════ COLA OFFLINE (IndexedDB) ════════════ */
+const DB = {
+  open(){ return new Promise((res,rej)=>{ const r=indexedDB.open('cem_afectados',1); r.onupgradeneeded=()=>r.result.createObjectStore('pend',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); },
+  async tx(mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('pend',mode); const rq=fn(t.objectStore('pend')); t.oncomplete=()=>res(rq&&rq.result); t.onerror=()=>rej(t.error); }); },
+  put(v){ return this.tx('readwrite',s=>s.put(v)); }, del(id){ return this.tx('readwrite',s=>s.delete(id)); },
+  all(){ return this.tx('readonly',s=>s.getAll()); }
+};
+const URL_API = () => CONFIG.APPS_SCRIPT_URL;
+async function existe(id){ try{ const r=await fetch(URL_API()+'?action=ping&id='+encodeURIComponent(id),{cache:'no-store'}); const j=await r.json(); return !!j.exists; }catch(e){ return false; } }
+async function intentarEnvio(p){
+  try{ await fetch(URL_API(),{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}); }catch(e){ return false; }
+  for(let i=0;i<5;i++){ await sleep(2500); if(await existe(p.id)){ await DB.del(p.id); return true; } }
+  return false;
+}
+async function actualizarPend(){ let n=0; try{ n=(await DB.all()).length; }catch(e){}
+  const c=$('#chipPend'); c.style.display=n?'inline-block':'none'; c.textContent=n+' pendiente(s) de enviar'; return n; }
+let enviando=false;
+async function vaciarCola(){
+  if(enviando||!navigator.onLine) return; enviando=true;
+  try{ for(const p of await DB.all()){ await intentarEnvio(p); await actualizarPend(); } } finally{ enviando=false; }
+}
+function pintarRed(){ const c=$('#chipRed'); c.className='chip '+(navigator.onLine?'ok':'off'); c.textContent=navigator.onLine?'Con conexión':'Sin conexión — se guarda y se envía después'; }
+window.addEventListener('online',()=>{pintarRed();vaciarCola();}); window.addEventListener('offline',pintarRed);
+pintarRed(); actualizarPend().then(vaciarCola);
+
+/* ════════════ ENVÍO ════════════ */
+$('#enviar').onclick = async ()=>{
+  const faltan = validar(); const e=$('#errGeneral');
+  if(faltan.length){ e.style.display='block'; e.textContent='Falta completar: '+faltan.join(', ')+'.'; e.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  e.style.display='none';
+  if(!$$('.nec:checked').length && !confirm('No marcaste ninguna necesidad. ¿Registrar el hogar igual?')) return;
+  if(CONFIG.APPS_SCRIPT_URL.startsWith('PEGAR')){ alert('Falta configurar la URL del Apps Script en el archivo (CONFIG.APPS_SCRIPT_URL).'); return; }
+  store.set('afe_relevador',$('#relevador').value.trim());
+  const b=$('#enviar'); b.disabled=true; b.textContent='Guardando…';
+  const p = armar();
+  try{ await DB.put(p); }catch(err){ /* si IndexedDB falla seguimos igual */ }
+  const ok = await intentarEnvio(p);
+  b.disabled=false; b.textContent='Registrar hogar';
+  mostrarOk(p, ok); await actualizarPend();
+};
+function mostrarOk(p, confirmado){
+  $('#f').style.display='none'; $('.barra').style.display='none'; $('#ok').style.display='block';
+  $('#okId').textContent = p.id;
+  if(confirmado){ $('#okTitulo').textContent='Hogar registrado'; $('#okMsg').textContent = `Prioridad ${p.prioridad}. La ficha ya está en Desarrollo Social.`+(p.prioridad==='ALTA'?' Se avisó por mail por ser prioridad alta.':''); }
+  else { $('#okTitulo').textContent='Guardado en el dispositivo'; $('#okMsg').innerHTML='No pudimos confirmar el envío (sin señal o código incorrecto). <b>No cierres ni borres los datos del navegador:</b> se reintenta solo cuando vuelva la conexión. Si el código de relevador estaba mal, corregilo en el próximo formulario y se reenviará.'; }
+  window.scrollTo({top:0});
+}
+$('#otro').onclick = ()=>{
+  const rel=$('#relevador').value;
+  $('#f').reset(); $('#miembros').innerHTML=''; fotos=[]; pintarFotos(); prioManual=false; areasTocadas=new Set(); ubic={lat:null,lng:null,precision:null,origen:null};
+  if(marker){ map.removeLayer(marker); marker=null; } if(circulo){ map.removeLayer(circulo); circulo=null; }
+  $('#coords').textContent='Sin ubicación marcada'; $('#relevador').value=rel;
+  $('#ok').style.display='none'; $('#f').style.display='block'; $('.barra').style.display='block'; refrescar(); window.scrollTo({top:0});
+  if(map) map.setView(CONFIG.CENTRO,CONFIG.ZOOM);
+};
+window.addEventListener('beforeunload',e=>{ if($('#f').style.display!=='none' && ($('#apellidoNombre').value||$('#direccion').value)){ e.preventDefault(); e.returnValue=''; } });
+</script>
+</body>
+</html>
